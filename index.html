@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Primary SEO -->
+  <title>FIRE Calculator — Financial Independence Retire Early Calculator</title>
+  <meta name="description" content="Free FIRE calculator. Enter your income, expenses, savings and return rate to instantly see your FIRE number, years to financial independence, savings rate, and a portfolio growth chart." />
+  <link rel="canonical" href="https://fire-calculator.vercel.app/" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="FIRE Calculator — How Many Years Until You Can Retire Early?" />
+  <meta property="og:description" content="Calculate your FIRE number and exactly how many years until financial independence. Free tool — no login, no ads, instant results." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://fire-calculator.vercel.app/" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FIRE Calculator — Years to Financial Independence" />
+  <meta name="twitter:description" content="Enter income, expenses and savings. Get your FIRE number, years to FI, and a portfolio growth chart. Free, instant, no login." />
+
+  <!-- WebApplication JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "FIRE Calculator",
+    "url": "https://fire-calculator.vercel.app/",
+    "description": "Free Financial Independence Retire Early (FIRE) calculator. Computes your target FIRE number using the 25x rule, years to reach financial independence with compound growth, savings rate, and portfolio trajectory chart.",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": [
+      "FIRE number calculator (25x rule / SWR)",
+      "Years to financial independence with compound growth",
+      "Savings rate analysis",
+      "Portfolio growth trajectory chart",
+      "Return rate sensitivity table",
+      "Shareable result link",
+      "Dark / light mode"
+    ]
+  }
+  </script>
+
+  <!-- FAQPage JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the FIRE number?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Your FIRE number is the total portfolio value you need to retire and live off investment returns indefinitely. It's calculated using the 4% Safe Withdrawal Rate (SWR): FIRE Number = Annual Expenses × 25. If you spend $50,000 per year, your FIRE number is $1,250,000. At 4% SWR you can withdraw that $50k annually with a high probability the portfolio lasts 30+ years."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is the 4% safe withdrawal rate determined?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The 4% rule comes from the Trinity Study (1998), which analyzed historical US stock and bond market data from 1925–1995. Researchers found a 4% annual withdrawal rate sustained a 30-year retirement with a 95%+ success rate for a stock-heavy portfolio. Many FIRE followers use 3–3.5% for longer retirements (40+ years) to add extra safety margin."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is a good savings rate for FIRE?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The higher your savings rate, the faster you reach FI. At a 10% savings rate you need roughly 43 years. At 25% it drops to about 32 years. At 50% you hit FI in around 17 years. At 75% you can retire in just 7 years. The dramatic reduction comes from two effects: you're saving more AND you're proving you can live on less — so your FIRE number is smaller too."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What expected return rate should I use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The US stock market (S&P 500) has historically returned about 10% nominal and 7% real (after inflation). For conservative planning, 6–7% real return is the most commonly used assumption in the FIRE community. Bonds average 2–3% real return. A typical 80/20 stock-bond portfolio targets about 6.5–7% real return. Always plan conservatively — a lower assumed return means a safer retirement."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is Lean FIRE vs Fat FIRE?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Lean FIRE means retiring on a minimal budget — typically under $40,000/year — often in a low cost-of-living area. Fat FIRE is retiring with a large, comfortable budget — $100,000+/year — giving flexibility for travel, healthcare, and lifestyle. Regular FIRE sits in between, around $50,000–$80,000/year. The category you fall into depends entirely on your annual expenses, not your portfolio size."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --surface: #ffffff;
+      --surface2: #dcfce7;
+      --border: #bbf7d0;
+      --accent: #059669;
+      --accent2: #047857;
+      --accent-light: #d1fae5;
+      --text: #064e3b;
+      --text2: #065f46;
+      --muted: #6b7280;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --amber-bg: #fffbeb;
+      --red: #ef4444;
+      --red-bg: #fef2f2;
+      --blue: #3b82f6;
+      --blue-bg: #eff6ff;
+      --radius: 14px;
+      --shadow: 0 4px 24px rgba(5,150,105,0.10);
+    }
+    [data-theme="dark"] {
+      --bg: #052e16;
+      --surface: #14532d;
+      --surface2: #166534;
+      --border: #15803d;
+      --accent: #34d399;
+      --accent2: #6ee7b7;
+      --accent-light: #064e3b;
+      --text: #ecfdf5;
+      --text2: #a7f3d0;
+      --muted: #9ca3af;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --amber-bg: #1c1208;
+      --red: #f87171;
+      --red-bg: #1f0707;
+      --blue: #60a5fa;
+      --blue-bg: #0b1628;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { font-weight: 800; font-size: 1.1rem; color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 0.4rem; }
+    nav { display: flex; gap: 1rem; align-items: center; }
+    nav a { color: var(--text2); text-decoration: none; font-size: 0.85rem; }
+    nav a:hover { color: var(--accent); }
+    .theme-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      cursor: pointer;
+      color: var(--text2);
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+    .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .breadcrumb { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .breadcrumb a { color: var(--muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--accent); }
+    .breadcrumb span { margin: 0 0.4rem; }
+
+    .hero { text-align: center; margin-bottom: 2.5rem; }
+    .hero h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 800; line-height: 1.2; margin-bottom: 0.75rem; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--text2); font-size: 1.05rem; max-width: 580px; margin: 0 auto 1rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 0.3rem 0.9rem;
+      font-size: 0.8rem; color: var(--text2);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .card h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+
+    /* Calculator grid */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 640px) { .calc-grid { grid-template-columns: 1fr; } }
+
+    /* Slider inputs */
+    .slider-group { margin-bottom: 1.4rem; }
+    .slider-label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 0.5rem;
+    }
+    .slider-label .label { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+    .slider-label .value {
+      font-size: 1rem; font-weight: 700; color: var(--accent);
+      background: var(--accent-light); border-radius: 6px;
+      padding: 0.1rem 0.6rem;
+    }
+    input[type="range"] {
+      width: 100%; height: 6px;
+      -webkit-appearance: none; appearance: none;
+      background: var(--border); border-radius: 3px; outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%; background: var(--accent);
+      cursor: pointer; border: 2px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); cursor: pointer;
+      border: 2px solid var(--surface);
+    }
+    .slider-range { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* Result cards */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 500px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .result-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+    .result-card .r-label { font-size: 0.8rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem; }
+    .result-card .r-value { font-size: 2rem; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 0.3rem; }
+    .result-card .r-sub { font-size: 0.8rem; color: var(--muted); }
+    .result-card.highlight { background: var(--accent); border-color: var(--accent2); }
+    .result-card.highlight .r-label { color: rgba(255,255,255,0.8); }
+    .result-card.highlight .r-value { color: #ffffff; }
+    .result-card.highlight .r-sub { color: rgba(255,255,255,0.7); }
+
+    /* Savings rate bar */
+    .rate-bar-wrap { margin: 1rem 0 0; }
+    .rate-bar-label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text2); margin-bottom: 0.35rem; }
+    .rate-bar-track { background: var(--border); border-radius: 99px; height: 10px; overflow: hidden; }
+    .rate-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--amber), var(--accent)); transition: width 0.4s ease; }
+
+    /* Warning / info banners */
+    .banner {
+      border-radius: 10px; padding: 0.85rem 1rem;
+      font-size: 0.88rem; display: flex; gap: 0.6rem; align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+    .banner.warn { background: var(--amber-bg); color: #92400e; border: 1px solid #fde68a; }
+    .banner.info { background: var(--blue-bg); color: #1e40af; border: 1px solid #bfdbfe; }
+    [data-theme="dark"] .banner.warn { color: #fde68a; }
+    [data-theme="dark"] .banner.info { color: #93c5fd; }
+
+    /* Chart */
+    .chart-wrap { position: relative; height: 280px; margin-top: 0.5rem; }
+
+    /* Sensitivity table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; padding: 0.6rem 0.75rem; background: var(--surface2); color: var(--text2); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 0.7rem 0.75rem; border-top: 1px solid var(--border); color: var(--text); }
+    tr.active-row td { background: var(--accent-light); font-weight: 700; color: var(--accent2); }
+    .pill {
+      display: inline-block; border-radius: 99px;
+      padding: 0.15rem 0.6rem; font-size: 0.78rem; font-weight: 600;
+    }
+    .pill-green { background: #d1fae5; color: #065f46; }
+    .pill-amber { background: #fef3c7; color: #92400e; }
+    .pill-blue  { background: #dbeafe; color: #1e40af; }
+    [data-theme="dark"] .pill-green { background: #064e3b; color: #6ee7b7; }
+    [data-theme="dark"] .pill-amber { background: #1c1208; color: #fbbf24; }
+    [data-theme="dark"] .pill-blue  { background: #0b1628; color: #93c5fd; }
+
+    /* Share */
+    .share-btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 10px;
+      padding: 0.75rem 1.5rem; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: background 0.2s, transform 0.15s;
+    }
+    .share-btn:hover { background: var(--accent2); transform: translateY(-1px); }
+    .share-btn.copied { background: #10b981; }
+
+    /* FIRE type badge */
+    .fire-type {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      border-radius: 99px; padding: 0.25rem 0.85rem;
+      font-size: 0.85rem; font-weight: 700; margin-left: 0.5rem;
+    }
+    .fire-lean { background: #dbeafe; color: #1e40af; }
+    .fire-regular { background: #d1fae5; color: #065f46; }
+    .fire-fat { background: #fef3c7; color: #92400e; }
+    [data-theme="dark"] .fire-lean { background: #0b1628; color: #93c5fd; }
+    [data-theme="dark"] .fire-regular { background: #064e3b; color: #6ee7b7; }
+    [data-theme="dark"] .fire-fat { background: #1c1208; color: #fbbf24; }
+
+    /* How it works */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+    .step { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; margin-bottom: 0.75rem; }
+    .step h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .step p { font-size: 0.82rem; color: var(--text2); line-height: 1.5; }
+
+    /* FAQ */
+    .faq-item { border-top: 1px solid var(--border); padding: 1rem 0; }
+    .faq-item:first-child { border-top: none; }
+    .faq-q { font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .faq-q .chevron { font-size: 0.75rem; transition: transform 0.2s; color: var(--muted); }
+    .faq-item.open .chevron { transform: rotate(180deg); }
+    .faq-a { font-size: 0.875rem; color: var(--text2); line-height: 1.65; margin-top: 0.75rem; display: none; }
+    .faq-item.open .faq-a { display: block; }
+
+    footer {
+      text-align: center; padding: 2.5rem 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; margin: 0 0.5rem; }
+    footer a:hover { color: var(--accent); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      main { padding: 1.5rem 1rem; }
+      .card { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="logo">🔥 FIRE Calculator</a>
+  <nav>
+    <a href="#how-it-works">How it works</a>
+    <a href="#faq">FAQ</a>
+    <button class="theme-btn" id="themeBtn" title="Toggle dark mode">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span>›</span>
+    <span>FIRE Calculator</span>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>FIRE Calculator — <span>Financial Independence</span> Retire Early</h1>
+    <p>Enter your income, expenses, and savings to instantly calculate your FIRE number, years to financial independence, and portfolio growth trajectory.</p>
+    <span class="badge">📊 Based on the 4% Safe Withdrawal Rate &amp; 25× Rule</span>
+  </div>
+
+  <!-- Warning banner (shown when expenses >= income) -->
+  <div class="banner warn hidden" id="warningBanner">
+    ⚠️ <span>Your annual expenses exceed your income — you're not saving anything. Reduce expenses or increase income to reach financial independence.</span>
+  </div>
+
+  <!-- Already FI banner -->
+  <div class="banner info hidden" id="fiAlreadyBanner">
+    🎉 <span>Congratulations! Based on your current savings and the 4% rule, <strong>you may already be financially independent.</strong></span>
+  </div>
+
+  <!-- Main calculator grid -->
+  <div class="calc-grid">
+
+    <!-- Inputs -->
+    <div class="card">
+      <h2>📥 Your Numbers</h2>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="label">Annual Income</span>
+          <span class="value" id="incomeVal">$80,000</span>
+        </div>
+        <input type="range" id="income" min="10000" max="500000" step="5000" value="80000" />
+        <div class="slider-range"><span>$10k</span><span>$500k</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="label">Annual Expenses</span>
+          <span class="value" id="expensesVal">$50,000</span>
+        </div>
+        <input type="range" id="expenses" min="5000" max="400000" step="5000" value="50000" />
+        <div class="slider-range"><span>$5k</span><span>$400k</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="label">Current Savings / Portfolio</span>
+          <span class="value" id="savingsVal">$50,000</span>
+        </div>
+        <input type="range" id="savings" min="0" max="2000000" step="5000" value="50000" />
+        <div class="slider-range"><span>$0</span><span>$2M</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="label">Expected Annual Return</span>
+          <span class="value" id="returnVal">7.0%</span>
+        </div>
+        <input type="range" id="returnRate" min="2" max="14" step="0.5" value="7" />
+        <div class="slider-range"><span>2%</span><span>14%</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="label">Safe Withdrawal Rate (SWR)</span>
+          <span class="value" id="swrVal">4.0%</span>
+        </div>
+        <input type="range" id="swr" min="2" max="6" step="0.5" value="4" />
+        <div class="slider-range"><span>2% (very safe)</span><span>6% (aggressive)</span></div>
+      </div>
+
+    </div>
+
+    <!-- Results -->
+    <div class="card">
+      <h2>
+        🎯 Your FIRE Results
+        <span id="fireTypeBadge" class="fire-type fire-regular">Regular FIRE</span>
+      </h2>
+
+      <div class="results-grid">
+        <div class="result-card highlight">
+          <div class="r-label">Years to FI</div>
+          <div class="r-value" id="yearsToFI">—</div>
+          <div class="r-sub" id="fireYear">—</div>
+        </div>
+        <div class="result-card">
+          <div class="r-label">FIRE Number</div>
+          <div class="r-value" id="fireNumber">—</div>
+          <div class="r-sub">Target portfolio</div>
+        </div>
+        <div class="result-card">
+          <div class="r-label">Monthly Savings</div>
+          <div class="r-value" id="monthlySavings">—</div>
+          <div class="r-sub">Needed to stay on track</div>
+        </div>
+        <div class="result-card">
+          <div class="r-label">FI Date</div>
+          <div class="r-value" id="fiDateVal" style="font-size:1.4rem">—</div>
+          <div class="r-sub">Projected retirement year</div>
+        </div>
+      </div>
+
+      <!-- Savings rate bar -->
+      <div class="rate-bar-wrap">
+        <div class="rate-bar-label">
+          <span>Savings Rate</span>
+          <span id="savingsRateLabel" style="font-weight:700;color:var(--accent)">—</span>
+        </div>
+        <div class="rate-bar-track">
+          <div class="rate-bar-fill" id="savingsRateBar" style="width:0%"></div>
+        </div>
+        <div class="slider-range" style="margin-top:0.3rem">
+          <span>0%</span><span id="savingsRateNote" style="font-size:0.72rem;color:var(--muted)"></span><span>100%</span>
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;font-size:0.82rem;color:var(--text2);line-height:1.6" id="summaryText"></div>
+    </div>
+
+  </div>
+
+  <!-- Portfolio Growth Chart -->
+  <div class="card">
+    <h2>📈 Portfolio Growth Trajectory</h2>
+    <div class="chart-wrap">
+      <canvas id="growthChart"></canvas>
+    </div>
+    <p style="font-size:0.78rem;color:var(--muted);margin-top:0.75rem;text-align:center">
+      Portfolio value over time (contributions + compound growth). Dashed line = your FIRE number.
+    </p>
+  </div>
+
+  <!-- Sensitivity Analysis -->
+  <div class="card">
+    <h2>🔁 Return Rate Sensitivity</h2>
+    <p style="font-size:0.85rem;color:var(--text2);margin-bottom:1rem">How your years to FI change under different market return scenarios:</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Annual Return</th>
+            <th>Years to FI</th>
+            <th>FI Date</th>
+            <th>Final Portfolio</th>
+          </tr>
+        </thead>
+        <tbody id="sensitivityTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Share -->
+  <div class="card" style="text-align:center">
+    <h2 style="justify-content:center">🔗 Share Your Result</h2>
+    <p style="font-size:0.88rem;color:var(--text2);margin-bottom:1.25rem">Copy a link with your exact inputs so others can see your FIRE plan.</p>
+    <button class="share-btn" id="shareBtn">📋 Copy Share Link</button>
+    <p style="font-size:0.78rem;color:var(--muted);margin-top:0.75rem" id="shareNote"></p>
+  </div>
+
+  <!-- How it works -->
+  <div class="card" id="how-it-works">
+    <h2>⚙️ How the FIRE Calculator Works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Enter Your Numbers</h3>
+        <p>Provide your annual income, annual expenses, current savings, expected investment return, and your preferred Safe Withdrawal Rate.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Calculate FIRE Number</h3>
+        <p>Your target portfolio = Annual Expenses ÷ SWR. At 4% SWR that's 25× your expenses — the standard FIRE rule.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Model Compound Growth</h3>
+        <p>Using your current savings as a starting point plus annual contributions, compound interest is calculated year-by-year until you hit your FIRE number.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>Review & Optimise</h3>
+        <p>Drag the sliders to see how increasing your savings rate, reducing expenses, or adjusting return assumptions changes your retirement date.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="card" id="faq">
+    <h2>❓ Frequently Asked Questions</h2>
+    <div id="faqList"></div>
+  </div>
+
+</main>
+
+<footer>
+  <p>FIRE Calculator — Free Financial Independence Calculator. No login, no ads, no API calls.</p>
+  <p style="margin-top:0.5rem">
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Use</a>
+  </p>
+  <p style="margin-top:0.5rem">Results are projections only. Not financial advice. Consult a qualified financial adviser.</p>
+</footer>
+
+<script>
+  /* ── Theme ── */
+  const themeBtn = document.getElementById('themeBtn');
+  const saved = localStorage.getItem('fire-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  function updateThemeIcon() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = dark ? '☀️' : '🌙';
+  }
+  updateThemeIcon();
+  themeBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('fire-theme', next);
+    updateThemeIcon();
+    renderChart();
+  });
+
+  /* ── Formatting helpers ── */
+  function fmt$(n) {
+    if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return '$' + (n / 1e3).toFixed(0) + 'k';
+    return '$' + n.toFixed(0);
+  }
+  function fmtFull$(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+  function fmtPct(n) { return n.toFixed(1) + '%'; }
+
+  /* ── Sliders → display values ── */
+  const sliders = {
+    income:     { el: document.getElementById('income'),     disp: document.getElementById('incomeVal'),    fmt: v => fmt$(+v) },
+    expenses:   { el: document.getElementById('expenses'),   disp: document.getElementById('expensesVal'),  fmt: v => fmt$(+v) },
+    savings:    { el: document.getElementById('savings'),    disp: document.getElementById('savingsVal'),   fmt: v => fmt$(+v) },
+    returnRate: { el: document.getElementById('returnRate'), disp: document.getElementById('returnVal'),   fmt: v => (+v).toFixed(1) + '%' },
+    swr:        { el: document.getElementById('swr'),        disp: document.getElementById('swrVal'),      fmt: v => (+v).toFixed(1) + '%' },
+  };
+  Object.values(sliders).forEach(s => {
+    s.disp.textContent = s.fmt(s.el.value);
+    s.el.addEventListener('input', () => { s.disp.textContent = s.fmt(s.el.value); calculate(); });
+  });
+
+  /* ── Core calculation ── */
+  function yearsToFICalc(pv, pmt, fv, r) {
+    if (pv >= fv) return 0;
+    if (pmt <= 0 && r <= 0) return Infinity;
+    if (r === 0) {
+      if (pmt <= 0) return Infinity;
+      return (fv - pv) / pmt;
+    }
+    const denominator = pv * r + pmt;
+    if (denominator <= 0) return Infinity;
+    const numerator = fv * r + pmt;
+    if (numerator <= 0) return Infinity;
+    return Math.log(numerator / denominator) / Math.log(1 + r);
+  }
+
+  function portfolioAtYear(pv, pmt, r, n) {
+    if (r === 0) return pv + pmt * n;
+    return pv * Math.pow(1 + r, n) + pmt * (Math.pow(1 + r, n) - 1) / r;
+  }
+
+  let chartInstance = null;
+
+  function calculate() {
+    const income   = +document.getElementById('income').value;
+    const expenses = +document.getElementById('expenses').value;
+    const savings  = +document.getElementById('savings').value;
+    const ret      = +document.getElementById('returnRate').value / 100;
+    const swr      = +document.getElementById('swr').value / 100;
+
+    const annualSavings = income - expenses;
+    const savingsRate   = income > 0 ? (annualSavings / income) * 100 : 0;
+    const fireNumber    = expenses / swr;
+    const years         = yearsToFICalc(savings, annualSavings, fireNumber, ret);
+    const monthlySav    = annualSavings / 12;
+    const currentYear   = new Date().getFullYear();
+
+    /* ── Banners ── */
+    document.getElementById('warningBanner').classList.toggle('hidden', annualSavings > 0 || savings >= fireNumber);
+    document.getElementById('fiAlreadyBanner').classList.toggle('hidden', savings < fireNumber);
+
+    /* ── FIRE type ── */
+    const badge = document.getElementById('fireTypeBadge');
+    let fireType = 'Regular FIRE';
+    let fireClass = 'fire-regular';
+    if (expenses < 40000) { fireType = 'Lean FIRE'; fireClass = 'fire-lean'; }
+    else if (expenses > 80000) { fireType = 'Fat FIRE'; fireClass = 'fire-fat'; }
+    badge.textContent = fireType;
+    badge.className = 'fire-type ' + fireClass;
+
+    /* ── Result cards ── */
+    const yearsRounded = Math.ceil(years);
+    document.getElementById('yearsToFI').textContent  = isFinite(years) && years >= 0 ? yearsRounded + ' yrs' : '∞';
+    document.getElementById('fireNumber').textContent  = fmtFull$(fireNumber);
+    document.getElementById('monthlySavings').textContent = annualSavings > 0 ? fmtFull$(monthlySav) : '$0';
+    const fiYear = isFinite(years) && years >= 0 ? currentYear + yearsRounded : null;
+    document.getElementById('fiDateVal').textContent   = fiYear ? fiYear.toString() : '—';
+    document.getElementById('fireYear').textContent    = fiYear ? 'Retire in ' + fiYear : 'Keep optimising';
+
+    /* ── Savings rate bar ── */
+    const clampedRate = Math.min(Math.max(savingsRate, 0), 100);
+    document.getElementById('savingsRateLabel').textContent = fmtPct(Math.max(savingsRate, 0));
+    document.getElementById('savingsRateBar').style.width   = clampedRate + '%';
+    let rateNote = '';
+    if (savingsRate < 10) rateNote = 'Low — extend timeline';
+    else if (savingsRate < 30) rateNote = 'Moderate — solid start';
+    else if (savingsRate < 50) rateNote = 'Good — accelerating FI';
+    else if (savingsRate < 70) rateNote = 'Excellent — fast track';
+    else rateNote = '🚀 Exceptional savings rate!';
+    document.getElementById('savingsRateNote').textContent = rateNote;
+
+    /* ── Summary text ── */
+    let summary = '';
+    if (savings >= fireNumber) {
+      summary = `You already have <strong>${fmtFull$(savings)}</strong> saved — enough to cover your <strong>${fmtFull$(expenses)}/year</strong> expenses at a ${fmtPct(swr * 100)} withdrawal rate. You may be ready to retire now!`;
+    } else if (!isFinite(years) || annualSavings <= 0) {
+      summary = `You need to save at least some of your income to reach FI. Your FIRE number is <strong>${fmtFull$(fireNumber)}</strong>. Reducing annual expenses or increasing income is the fastest lever.`;
+    } else {
+      summary = `Saving <strong>${fmtFull$(monthlySav)}/month</strong> (${fmtPct(savingsRate)} rate), growing at <strong>${fmtPct(ret * 100)}</strong>/year, you'll hit your <strong>${fmtFull$(fireNumber)}</strong> FIRE number in approximately <strong>${yearsRounded} years</strong> — around <strong>${fiYear}</strong>.`;
+    }
+    document.getElementById('summaryText').innerHTML = summary;
+
+    /* ── Chart ── */
+    renderChart(savings, annualSavings, ret, fireNumber, yearsRounded);
+
+    /* ── Sensitivity table ── */
+    renderSensitivity(savings, annualSavings, fireNumber, expenses, swr, ret);
+  }
+
+  function renderChart(pv, pmt, r, fireNum, yearsAtFI) {
+    if (pv === undefined) {
+      pv = +document.getElementById('savings').value;
+      pmt = +document.getElementById('income').value - +document.getElementById('expenses').value;
+      r = +document.getElementById('returnRate').value / 100;
+      const swr = +document.getElementById('swr').value / 100;
+      fireNum = +document.getElementById('expenses').value / swr;
+      yearsAtFI = Math.ceil(yearsToFICalc(pv, pmt, fireNum, r));
+    }
+
+    const maxYears = isFinite(yearsAtFI) && yearsAtFI > 0
+      ? Math.min(Math.ceil(yearsAtFI * 1.25), 60)
+      : 50;
+    const labels = [];
+    const portfolioData = [];
+    const fireLineData = [];
+    const currentYear = new Date().getFullYear();
+
+    for (let y = 0; y <= maxYears; y++) {
+      labels.push(currentYear + y);
+      portfolioData.push(Math.round(portfolioAtYear(pv, pmt, r, y)));
+      fireLineData.push(Math.round(fireNum));
+    }
+
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const gridColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+    const textColor = dark ? '#a7f3d0' : '#065f46';
+    const accentColor = dark ? '#34d399' : '#059669';
+
+    if (chartInstance) chartInstance.destroy();
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Portfolio Value',
+            data: portfolioData,
+            borderColor: accentColor,
+            backgroundColor: dark ? 'rgba(52,211,153,0.12)' : 'rgba(5,150,105,0.10)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+          },
+          {
+            label: 'FIRE Number',
+            data: fireLineData,
+            borderColor: '#f59e0b',
+            borderWidth: 2,
+            borderDash: [8, 4],
+            fill: false,
+            tension: 0,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: { color: textColor, font: { size: 12 }, usePointStyle: true }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` ${ctx.dataset.label}: ${fmtFull$(ctx.raw)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor, maxTicksLimit: 8 },
+            grid: { color: gridColor }
+          },
+          y: {
+            ticks: {
+              color: textColor,
+              callback: v => fmt$(v)
+            },
+            grid: { color: gridColor }
+          }
+        }
+      }
+    });
+  }
+
+  function renderSensitivity(pv, pmt, fireNum, expenses, swr, currentR) {
+    const scenarios = [
+      { label: 'Conservative', r: 0.05, pillClass: 'pill-amber' },
+      { label: 'Moderate',     r: 0.06, pillClass: 'pill-blue' },
+      { label: 'Base',         r: 0.07, pillClass: 'pill-green' },
+      { label: 'Optimistic',   r: 0.09, pillClass: 'pill-green' },
+      { label: 'Aggressive',   r: 0.11, pillClass: 'pill-amber' },
+    ];
+    const currentYear = new Date().getFullYear();
+    const tbody = document.getElementById('sensitivityTable');
+    tbody.innerHTML = '';
+    scenarios.forEach(s => {
+      const y = yearsToFICalc(pv, pmt, fireNum, s.r);
+      const yrRound = isFinite(y) && y >= 0 ? Math.ceil(y) : null;
+      const fiDate = yrRound ? currentYear + yrRound : null;
+      const finalPortfolio = yrRound ? portfolioAtYear(pv, pmt, s.r, yrRound) : null;
+      const isActive = Math.abs(s.r - currentR) < 0.005;
+      const tr = document.createElement('tr');
+      if (isActive) tr.className = 'active-row';
+      tr.innerHTML = `
+        <td><span class="pill ${s.pillClass}">${s.label}${isActive ? ' ✓' : ''}</span></td>
+        <td>${fmtPct(s.r * 100)}</td>
+        <td>${yrRound !== null ? yrRound + ' years' : '∞'}</td>
+        <td>${fiDate ? fiDate : '—'}</td>
+        <td>${finalPortfolio ? fmtFull$(finalPortfolio) : '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ── Share ── */
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    const params = new URLSearchParams({
+      i: document.getElementById('income').value,
+      e: document.getElementById('expenses').value,
+      s: document.getElementById('savings').value,
+      r: document.getElementById('returnRate').value,
+      w: document.getElementById('swr').value,
+    });
+    const url = window.location.origin + window.location.pathname + '#' + params.toString();
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = document.getElementById('shareBtn');
+      btn.textContent = '✅ Link Copied!';
+      btn.classList.add('copied');
+      document.getElementById('shareNote').textContent = 'Link copied to clipboard — share with anyone!';
+      setTimeout(() => {
+        btn.textContent = '📋 Copy Share Link';
+        btn.classList.remove('copied');
+        document.getElementById('shareNote').textContent = '';
+      }, 3000);
+    });
+  });
+
+  /* ── Load from URL hash ── */
+  function loadFromHash() {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const params = new URLSearchParams(hash);
+    const map = { i: 'income', e: 'expenses', s: 'savings', r: 'returnRate', w: 'swr' };
+    Object.entries(map).forEach(([k, id]) => {
+      const v = params.get(k);
+      if (v) {
+        const el = document.getElementById(id);
+        el.value = v;
+        sliders[id].disp.textContent = sliders[id].fmt(v);
+      }
+    });
+  }
+
+  /* ── FAQ ── */
+  const faqs = [
+    { q: 'What is the FIRE number?', a: 'Your FIRE number is the total portfolio value you need to retire and live off investment returns indefinitely. It\'s calculated using the 4% Safe Withdrawal Rate (SWR): FIRE Number = Annual Expenses × 25. If you spend $50,000 per year, your FIRE number is $1,250,000.' },
+    { q: 'How is the 4% safe withdrawal rate determined?', a: 'The 4% rule comes from the Trinity Study (1998), which analyzed historical US stock and bond market data. Researchers found a 4% annual withdrawal rate sustained a 30-year retirement with a 95%+ success rate for a stock-heavy portfolio. Many FIRE followers use 3–3.5% for 40+ year retirements.' },
+    { q: 'What is a good savings rate for FIRE?', a: 'At 10% savings rate you need about 43 years. At 25% it drops to 32 years. At 50% you hit FI in roughly 17 years. At 75% — just 7 years. The effect compounds: saving more AND proving you can live on less both shrink your timeline.' },
+    { q: 'What expected return should I use?', a: 'The S&P 500 has historically returned ~10% nominal and ~7% real (inflation-adjusted). For conservative planning, 6–7% real return is standard in the FIRE community. Always plan conservatively — a lower assumed return gives you a safer retirement buffer.' },
+    { q: 'What is Lean FIRE vs Fat FIRE?', a: 'Lean FIRE = retiring on under $40k/year, often in a low cost-of-living area. Fat FIRE = retiring on $100k+/year with full lifestyle flexibility. Regular FIRE sits at $40k–$80k/year. The category depends on your expenses, not your portfolio size.' },
+  ];
+
+  const faqList = document.getElementById('faqList');
+  faqs.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'faq-item';
+    div.innerHTML = `
+      <div class="faq-q" data-index="${i}">
+        <span>${f.q}</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="faq-a">${f.a}</div>
+    `;
+    div.querySelector('.faq-q').addEventListener('click', () => div.classList.toggle('open'));
+    faqList.appendChild(div);
+  });
+
+  /* ── Init ── */
+  loadFromHash();
+  calculate();
+</script>
+</body>
+</html>
