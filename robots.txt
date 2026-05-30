@@ -3,4 +3,4 @@ Allow: /
 Disallow: /privacy.html
 Disallow: /terms.html
 
-Sitemap: https://fire-calculator.vercel.app/sitemap.xml
+Sitemap: https://fire-calculator-ashy-nine.vercel.app/sitemap.xml
